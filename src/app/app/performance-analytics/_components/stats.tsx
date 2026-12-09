@@ -18,10 +18,9 @@ const statConfig: StatItem[] = [
 ];
 
 const Stats = () => {
-  const { debouncedCity, debouncedZipCode } = useDashboardFilters();
+  const { debouncedCity } = useDashboardFilters();
   const { data, isLoading, isError } = useLeadPerformance({
     city: debouncedCity,
-    zipCode: debouncedZipCode,
   });
 
   const apiStats: StatItem[] = [

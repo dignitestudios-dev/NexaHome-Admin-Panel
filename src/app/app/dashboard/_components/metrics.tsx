@@ -21,7 +21,7 @@ type StatConfig = {
 };
 
 const statsConfig: StatConfig[] = [
-  { title: "Total Users", icon: User, key: "totalUsers" },
+  { title: "Total Homeowners", icon: User, key: "totalUsers" },
   { title: "Total Experts", icon: UserStar, key: "totalExperts" },
   { title: "Total Jobs Posted", icon: Briefcase, key: "totalJobsPosted" },
   { title: "Total Revenue", icon: TrendingUp, key: "totalRevenue", isCurrency: true },

@@ -204,7 +204,7 @@ export function ProviderVerificationDetailsModal({
               <div className="bg-slate-50 px-4 py-3 border-b border-slate-200">
                 <h3 className="text-sm font-semibold text-slate-800">Application Progress</h3>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2">
                 <div className="flex items-start gap-3 border-b border-r border-slate-200 p-4">
                   <CheckCircle2 className={cn("mt-0.5 h-4 w-4 shrink-0", data.isProfileCompleted ? "text-emerald-500" : "text-slate-300")} />
                   <div className="min-w-0">
@@ -212,13 +212,13 @@ export function ProviderVerificationDetailsModal({
                     <p className="mt-0.5 break-all text-[14px] font-medium text-slate-900">{data.isProfileCompleted ? "Yes" : "No"}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-3 border-b border-r border-slate-200 p-4">
+                {/* <div className="flex items-start gap-3 border-b border-r border-slate-200 p-4">
                   <CheckCircle2 className={cn("mt-0.5 h-4 w-4 shrink-0", data.businessDocsSubmitted ? "text-emerald-500" : "text-slate-300")} />
                   <div className="min-w-0">
                     <p className="text-[13px] text-slate-500">Business Docs</p>
                     <p className="mt-0.5 break-all text-[14px] font-medium text-slate-900">{data.businessDocsSubmitted ? "Submitted" : "Missing"}</p>
                   </div>
-                </div>
+                </div> */}
                 <div className="flex items-start gap-3 border-b border-r border-slate-200 p-4">
                   <CheckCircle2 className={cn("mt-0.5 h-4 w-4 shrink-0", data.portfolioMediaUploaded ? "text-emerald-500" : "text-slate-300")} />
                   <div className="min-w-0">

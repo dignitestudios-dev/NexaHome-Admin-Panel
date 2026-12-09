@@ -20,7 +20,7 @@ export const jobsActivityApi = {
       });
       const payload = (data?.data ?? data) as JobsActivityListResponse;
       const jobs = payload?.jobs ?? payload?.activities ?? [];
-      const pagination = payload?.pagination;
+      const pagination = data?.pagination ?? payload?.pagination;
 
       const total =
         pagination?.totalItems ??

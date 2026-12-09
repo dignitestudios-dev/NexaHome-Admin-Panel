@@ -115,3 +115,84 @@ export function useUserDetail(userId: string, role: string, options?: { enabled?
     enabled: options?.enabled ?? (!!userId && !!role),
   });
 }
+
+export function useDeleteUser() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (userId: string) => usersApi.deleteUser(userId),
+    onMutate: async (userId) => {
+      await queryClient.cancelQueries({ queryKey: userKeys.all });
+
+      const previousQueries = queryClient.getQueriesData<UsersListResult>({
+        queryKey: userKeys.all,
+      });
+
+      queryClient.setQueriesData<UsersListResult>(
+        { queryKey: userKeys.all },
+        (old) => {
+          if (!old?.users) return old;
+          const nextUsers = old.users.filter((u) => u._id !== userId);
+          return {
+            ...old,
+            users: nextUsers,
+            total: Math.max(0, old.total - (old.users.length - nextUsers.length)),
+          };
+        }
+      );
+
+      return { previousQueries };
+    },
+    onError: (_error, _userId, context) => {
+      context?.previousQueries.forEach(([queryKey, data]) => {
+        queryClient.setQueryData(queryKey, data);
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
+    },
+  });
+}
+
+export function useAddProviderCredits() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ userId, amount }: { userId: string; amount: number }) =>
+      usersApi.addUserWalletCredits(userId, amount),
+    onMutate: async ({ userId, amount }) => {
+      await queryClient.cancelQueries({ queryKey: ["user", userId] });
+
+      const previousDetails = queryClient.getQueriesData<Record<string, unknown>>({
+        queryKey: ["user", userId],
+      });
+
+      queryClient.setQueriesData<Record<string, unknown>>(
+        { queryKey: ["user", userId] },
+        (old) => {
+          if (!old || typeof old !== "object") return old;
+          const stats = (old.stats ?? {}) as Record<string, unknown>;
+          if (typeof stats.walletCredits !== "number") return old;
+          return {
+            ...old,
+            stats: {
+              ...stats,
+              walletCredits: stats.walletCredits + amount,
+            },
+          };
+        }
+      );
+
+      return { previousDetails };
+    },
+    onError: (_error, _variables, context) => {
+      context?.previousDetails.forEach(([queryKey, data]) => {
+        queryClient.setQueryData(queryKey, data);
+      });
+    },
+    onSettled: (_data, _error, { userId }) => {
+      queryClient.invalidateQueries({ queryKey: ["user", userId] });
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
+    },
+  });
+}
