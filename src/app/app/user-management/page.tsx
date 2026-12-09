@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 import SearchInput from "@/components/global/search-input";
 import { UsersTable } from "./_components/users-table";
 import { UserStatusFilter } from "./_components/user-status-filter";
@@ -19,6 +20,7 @@ export default function UserManagementPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [userType, setUserType] = useState<TypeFilter>("user");
+  const [successMessage, setSuccessMessage] = useState("");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -28,8 +30,24 @@ export default function UserManagementPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  useEffect(() => {
+    if (!successMessage) return;
+
+    const timer = setTimeout(() => {
+      setSuccessMessage("");
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [successMessage]);
+
   return (
     <div className="min-h-screen bg-[#EAFCFF] px-0 font-sans">
+      {successMessage ? (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700 shadow-lg">
+          <CheckCircle2 size={18} />
+          {successMessage}
+        </div>
+      ) : null}
       <div className="flex justify-between items-center my-4">
         <h1 className="heading text-[#1C1C1C] tracking-tight">
           User Management
@@ -66,7 +84,12 @@ export default function UserManagementPage() {
       </div>
 
       <div className="relative z-10">
-        <UsersTable search={debouncedSearch} status={status} userType={userType} />
+        <UsersTable
+          search={debouncedSearch}
+          status={status}
+          userType={userType}
+          onSuccess={setSuccessMessage}
+        />
       </div>
     </div>
   );

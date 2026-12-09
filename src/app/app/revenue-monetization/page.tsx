@@ -62,16 +62,54 @@ export default function RevenueDashboard() {
     [chartData, isYearlyView, yearlyChartData]
   );
 
-  const tooltipFormatter = (value: unknown, name: unknown) => {
-    const labels: Record<string, string> = {
-      ads: "Ads Revenue",
-      leads: "Leads Revenue",
-      pkg: "Category Package",
-      badge: "Trusted Expert Badge Revenue",
-    };
-    const amount = Number(value) || 0;
-    const key = String(name);
-    return [`$${amount}`, labels[key] ?? key];
+  const LINE_SERIES_CONFIG = [
+    { key: "ads", label: "Ads Revenue", color: "#0A6270" },
+    { key: "leads", label: "Leads Revenue", color: "#E67E22" },
+    { key: "pkg", label: "Category Package", color: "#D980FA" },
+    { key: "badge", label: "Trusted Expert Badge Revenue", color: "#10B981" },
+  ] as const;
+
+  const MultiSeriesTooltip = ({
+    active,
+    payload,
+    label,
+  }: {
+    active?: boolean;
+    payload?: { dataKey?: string; value?: number; color?: string }[];
+    label?: string;
+  }) => {
+    if (!active || !payload?.length) return null;
+    const valueByKey = new Map<string, number>();
+    payload.forEach((entry) => {
+      if (entry.dataKey) {
+        valueByKey.set(entry.dataKey, Number(entry.value) || 0);
+      }
+    });
+
+    return (
+      <div className="min-w-[210px] rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-lg">
+        <p className="mb-2 font-bold text-[#1A1A1A]">{label}</p>
+        <div className="space-y-1.5">
+          {LINE_SERIES_CONFIG.map((item) => (
+            <div
+              key={item.key}
+              className="flex items-center justify-between gap-4"
+            >
+              <span className="flex items-center gap-1.5 text-slate-600">
+                <span
+                  className="h-2 w-2 rounded-full shrink-0"
+                  style={{ backgroundColor: item.color }}
+                />
+                {item.label}
+              </span>
+              <span className="font-semibold text-[#1A1A1A]">
+                ${(valueByKey.get(item.key) ?? 0).toLocaleString()}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   };
 
   const YearlyTooltip = ({
@@ -221,7 +259,7 @@ export default function RevenueDashboard() {
           </Select>
         </div>
 
-        <div className="h-[400px] w-full">
+        <div className="h-[400px] w-full [&_.recharts-wrapper]:outline-none [&_.recharts-surface]:outline-none [&_svg]:outline-none">
           {isError ? (
             <div className="h-full flex items-center justify-center text-red-600 text-sm">
               ⚠ {(error as Error)?.message ?? "Failed to load revenue data."}
@@ -298,8 +336,14 @@ export default function RevenueDashboard() {
                     tickFormatter={(value) => `$${value}`}
                   />
                   <Tooltip
-                    cursor={{ stroke: "#EEE" }}
-                    formatter={tooltipFormatter}
+                    cursor={{ stroke: "#E2E8F0", strokeDasharray: "4 4" }}
+                    content={<MultiSeriesTooltip />}
+                    isAnimationActive={false}
+                    wrapperStyle={{
+                      zIndex: 10,
+                      pointerEvents: "none",
+                      outline: "none",
+                    }}
                   />
 
                   <Line
@@ -308,8 +352,9 @@ export default function RevenueDashboard() {
                     stroke="#0A6270"
                     strokeWidth={2}
                     strokeDasharray="8 5"
-                    dot={false}
-                    activeDot={{ r: 4 }}
+                    dot={{ r: 2.5, fill: "#0A6270", strokeWidth: 0 }}
+                    activeDot={{ r: 5 }}
+                    isAnimationActive={false}
                   />
 
                   <Line
@@ -318,8 +363,9 @@ export default function RevenueDashboard() {
                     stroke="#E67E22"
                     strokeWidth={2}
                     strokeDasharray="8 5"
-                    dot={false}
-                    activeDot={{ r: 4 }}
+                    dot={{ r: 2.5, fill: "#E67E22", strokeWidth: 0 }}
+                    activeDot={{ r: 5 }}
+                    isAnimationActive={false}
                   />
 
                   <Line
@@ -328,8 +374,9 @@ export default function RevenueDashboard() {
                     stroke="#D980FA"
                     strokeWidth={2}
                     strokeDasharray="8 5"
-                    dot={false}
-                    activeDot={{ r: 4 }}
+                    dot={{ r: 2.5, fill: "#D980FA", strokeWidth: 0 }}
+                    activeDot={{ r: 5 }}
+                    isAnimationActive={false}
                   />
 
                   <Line
@@ -338,8 +385,9 @@ export default function RevenueDashboard() {
                     stroke="#10B981"
                     strokeWidth={2}
                     strokeDasharray="8 5"
-                    dot={false}
-                    activeDot={{ r: 4 }}
+                    dot={{ r: 2.5, fill: "#10B981", strokeWidth: 0 }}
+                    activeDot={{ r: 5 }}
+                    isAnimationActive={false}
                   />
                 </LineChart>
               )}

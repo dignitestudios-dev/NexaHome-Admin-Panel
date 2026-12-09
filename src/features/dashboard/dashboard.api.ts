@@ -122,9 +122,12 @@ function normalizeRevenueWeekSeries(series: unknown[]): RevenuePoint[] {
   }));
 }
 
-// Map monthly series into current-month → Dec slots for this year
-// (e.g. Jul → Aug → … → Dec).
+// Map monthly series into Jan → Dec slots when all entries belong to a single year,
+// or labeled "Mon YYYY" points if multiple years are present.
 function normalizeRevenueMonthSeries(series: unknown[]): RevenuePoint[] {
+  if (series.length === 0) return [];
+
+  const years = new Set<string>();
   const slots: Array<number | null> = Array(12).fill(null);
   let placedByPeriod = false;
 
@@ -134,12 +137,27 @@ function normalizeRevenueMonthSeries(series: unknown[]): RevenuePoint[] {
       item.period ?? item.name ?? item.label ?? item._id ?? ""
     );
     const parts = period.split("-");
+    const year = parts[0];
     const monthIndex = Number(parts[1]) - 1;
 
     if (parts.length >= 2 && monthIndex >= 0 && monthIndex < 12) {
-      slots[monthIndex] = getRevenueValue(item);
+      if (year) years.add(year);
+      slots[monthIndex] = (slots[monthIndex] ?? 0) + getRevenueValue(item);
       placedByPeriod = true;
     }
+  }
+
+  if (years.size > 1) {
+    return series.map((raw) => {
+      const item = (raw ?? {}) as Record<string, unknown>;
+      const rawPeriod = String(
+        item.period ?? item.name ?? item.label ?? item._id ?? ""
+      );
+      return {
+        name: formatPeriod(rawPeriod, "month"),
+        revenue: getRevenueValue(item),
+      };
+    });
   }
 
   if (!placedByPeriod) {
@@ -150,15 +168,10 @@ function normalizeRevenueMonthSeries(series: unknown[]): RevenuePoint[] {
     });
   }
 
-  const currentMonth = new Date().getUTCMonth();
-
-  return Array.from({ length: 12 - currentMonth }, (_, offset) => {
-    const monthIndex = currentMonth + offset;
-    return {
-      name: MONTH_NAMES[monthIndex],
-      revenue: slots[monthIndex] ?? 0,
-    };
-  });
+  return MONTH_NAMES.map((name, monthIndex) => ({
+    name,
+    revenue: slots[monthIndex] ?? 0,
+  }));
 }
 
 // Turn API period strings into readable chart labels.

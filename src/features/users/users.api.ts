@@ -62,6 +62,29 @@ export const usersApi = {
     }
   },
 
+  deleteUser: async (userId: string): Promise<void> => {
+    try {
+      await API.delete(`/admin/users/${userId}`);
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error));
+    }
+  },
+
+  addUserWalletCredits: async (
+    userId: string,
+    amount: number
+  ): Promise<unknown> => {
+    try {
+      const { data } = await API.post(
+        `/admin/users/${userId}/wallet/credits`,
+        { amount }
+      );
+      return data?.data ?? data;
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error));
+    }
+  },
+
   getUserDetail: async (id: string, role: string): Promise<AnyUserDetail> => {
     try {
       if (role === "partner") {

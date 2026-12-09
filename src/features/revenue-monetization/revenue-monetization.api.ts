@@ -25,7 +25,7 @@ const MONTH_NAMES = [
   "Dec",
 ];
 
-const DAY_LETTERS_MON_TO_SUN = ["M", "T", "W", "T", "F", "S", "S"];
+const DAY_NAMES_MON_TO_SUN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function mondayFirstIndex(date: Date): number {
   const d = date.getUTCDay();
@@ -99,7 +99,7 @@ function normalizeWeekSeries(series: unknown[]): RevenueMonetizationChartPoint[]
     { ads: 0, leads: 0, pkg: 0, badge: 0 }
   );
 
-  return DAY_LETTERS_MON_TO_SUN.map((name, index) => ({
+  return DAY_NAMES_MON_TO_SUN.map((name, index) => ({
     name,
     ads: slots[index]?.ads ?? 0,
     leads: slots[index]?.leads ?? 0,
@@ -118,12 +118,12 @@ function formatMonthPeriodLabel(period: string): string {
 function normalizeMonthSeries(series: unknown[]): RevenueMonetizationChartPoint[] {
   const now = new Date();
   const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
 
   const dataMap = new Map<
     string,
     { ads: number; leads: number; pkg: number; badge: number }
   >();
+  const years = new Set<number>();
 
   for (const raw of series) {
     const item = (raw ?? {}) as Record<string, unknown>;
@@ -133,20 +133,31 @@ function normalizeMonthSeries(series: unknown[]): RevenueMonetizationChartPoint[
     const month = Number(monthStr);
 
     if (
-      year === currentYear &&
-      month >= currentMonth &&
-      month <= 12 &&
       !Number.isNaN(year) &&
-      !Number.isNaN(month)
+      !Number.isNaN(month) &&
+      month >= 1 &&
+      month <= 12
     ) {
-      dataMap.set(period, extractSeriesPoint(item));
+      years.add(year);
+      const key = `${year}-${String(month).padStart(2, "0")}`;
+      dataMap.set(key, extractSeriesPoint(item));
     }
   }
 
+  if (years.size > 1) {
+    return Array.from(dataMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([period, point]) => ({
+        name: formatMonthPeriodLabel(period),
+        ...point,
+      }));
+  }
+
+  const targetYear = years.size === 1 ? Array.from(years)[0] : currentYear;
   const result: RevenueMonetizationChartPoint[] = [];
 
-  for (let month = currentMonth; month <= 12; month++) {
-    const period = `${currentYear}-${String(month).padStart(2, "0")}`;
+  for (let month = 1; month <= 12; month++) {
+    const period = `${targetYear}-${String(month).padStart(2, "0")}`;
     const point = dataMap.get(period) ?? { ads: 0, leads: 0, pkg: 0, badge: 0 };
 
     result.push({
