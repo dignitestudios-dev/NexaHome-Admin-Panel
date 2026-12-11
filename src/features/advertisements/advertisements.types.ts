@@ -3,7 +3,7 @@ export type AdvertisementDuration = "day" | "week" | "month";
 export type AdvertisementStatusFilter = "all" | "active" | "inactive";
 
 export interface AddressDetails {
-  street: string;
+  street?: string;
   address: string;
   state: string;
   city: string;
@@ -25,11 +25,9 @@ export interface CreateAdvertisementPayload {
 export interface UpdateAdvertisementPayload {
   id: string;
   link?: string;
-  duration?: AdvertisementDuration | string;
-  categoryId?: string;
   targetRadiusMiles?: number;
-  isActive?: boolean;
-  media?: File;
+  status?: "active" | "inactive";
+  addressDetails?: AddressDetails;
 }
 
 export interface AdvertisementCategory {
@@ -61,6 +59,7 @@ export interface Advertisement {
   category: AdvertisementCategory;
   targetLocation: string;
   targetRadiusMiles: number;
+  addressDetails?: AddressDetails;
   status: boolean | string;
   startsAt: string;
   endsAt: string;

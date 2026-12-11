@@ -93,23 +93,18 @@ export const advertisementsApi = {
   updateAdvertisement: async ({
     id,
     link,
-    duration,
-    categoryId,
     targetRadiusMiles,
-    isActive,
-    media,
+    status,
+    addressDetails,
   }: UpdateAdvertisementPayload): Promise<Advertisement> => {
     try {
       const formData = new FormData();
       if (link !== undefined) formData.append("link", link.trim());
-      if (duration) formData.append("duration", duration);
-      if (categoryId) formData.append("categoryId", categoryId);
       if (targetRadiusMiles != null) formData.append("targetRadiusMiles", String(targetRadiusMiles));
-      if (isActive !== undefined) {
-        formData.append("status", isActive ? "active" : "inactive");
-        formData.append("isactive", String(isActive));
+      if (status !== undefined) formData.append("status", status);
+      if (addressDetails !== undefined) {
+        formData.append("addressDetails", JSON.stringify(addressDetails));
       }
-      if (media) formData.append("media", media);
 
       const { data } = await API.patch(`/admin/advertisements/${id}`, formData);
       const payload = data?.data ?? data;
