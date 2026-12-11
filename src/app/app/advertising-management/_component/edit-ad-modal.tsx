@@ -24,7 +24,6 @@ import {
   Edit3,
 } from "lucide-react";
 import {
-  ADVERTISEMENT_DURATION_OPTIONS,
   formatAdDuration,
   formatAdvertisementStatus,
   getAdCategory,
@@ -34,7 +33,7 @@ import {
   isAdvertisementActive,
 } from "@/features/advertisements/advertisements.api";
 import { useUpdateAdvertisement } from "@/features/advertisements/advertisements.hooks";
-import type { Advertisement, AdvertisementDuration } from "@/features/advertisements/advertisements.types";
+import type { AddressDetails, Advertisement } from "@/features/advertisements/advertisements.types";
 import { formatDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
@@ -84,7 +83,9 @@ export default function EditAdModal({
   const [isActive, setIsActive] = useState(true);
   const [link, setLink] = useState("");
   const [targetRadiusMiles, setTargetRadiusMiles] = useState("");
-  const [duration, setDuration] = useState<AdvertisementDuration | string>("day");
+  const [addressDetails, setAddressDetails] = useState<AddressDetails>({
+    address: "", state: "", city: "", country: "", zipCode: "", lat: 0, long: 0,
+  });
   const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
@@ -92,7 +93,15 @@ export default function EditAdModal({
       setIsActive(isAdvertisementActive(ad.status));
       setLink(ad.link ?? "");
       setTargetRadiusMiles(String(ad.targetRadiusMiles ?? 10));
-      setDuration(ad.duration ?? "day");
+      setAddressDetails({
+        address: ad.addressDetails?.address ?? "",
+        state: ad.addressDetails?.state ?? "",
+        city: ad.addressDetails?.city ?? "",
+        country: ad.addressDetails?.country ?? "",
+        zipCode: ad.addressDetails?.zipCode ?? "",
+        lat: ad.addressDetails?.lat ?? 0,
+        long: ad.addressDetails?.long ?? 0,
+      });
       setIsEditing(false);
       setSubmitError("");
     }
@@ -110,7 +119,7 @@ export default function EditAdModal({
     updateAd.mutate(
       {
         id: ad._id,
-        isActive: newActive,
+        status: newActive ? "active" : "inactive",
       },
       {
         onError: (err) => {
@@ -128,8 +137,8 @@ export default function EditAdModal({
         id: ad._id,
         link: link.trim(),
         targetRadiusMiles: Number(targetRadiusMiles) || ad.targetRadiusMiles,
-        duration: duration,
-        isActive,
+        status: isActive ? "active" : "inactive",
+        addressDetails,
       },
       {
         onSuccess: () => {
@@ -302,21 +311,26 @@ export default function EditAdModal({
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-xs font-medium text-slate-700">
-                      Duration
-                    </Label>
-                    <select
-                      value={duration}
-                      onChange={(e) => setDuration(e.target.value)}
-                      className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#005864]"
-                    >
-                      {ADVERTISEMENT_DURATION_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                    <Label className="text-xs font-medium text-slate-700">Address</Label>
+                    <Input value={addressDetails.address} onChange={(e) => setAddressDetails((current) => ({ ...current, address: e.target.value }))} placeholder="Street address" className="h-10 text-xs rounded-lg" />
                   </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {(["city", "state", "country", "zipCode"] as const).map((field) => (
+                    <div className="space-y-1" key={field}>
+                      <Label className="text-xs font-medium capitalize text-slate-700">{field === "zipCode" ? "ZIP Code" : field}</Label>
+                      <Input value={addressDetails[field]} onChange={(e) => setAddressDetails((current) => ({ ...current, [field]: e.target.value }))} className="h-10 text-xs rounded-lg" />
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {(["lat", "long"] as const).map((field) => (
+                    <div className="space-y-1" key={field}>
+                      <Label className="text-xs font-medium capitalize text-slate-700">{field === "lat" ? "Latitude" : "Longitude"}</Label>
+                      <Input type="number" step="any" value={addressDetails[field]} onChange={(e) => setAddressDetails((current) => ({ ...current, [field]: Number(e.target.value) }))} className="h-10 text-xs rounded-lg" />
+                    </div>
+                  ))}
                 </div>
 
                 <div className="flex items-center justify-end gap-2 pt-2">
