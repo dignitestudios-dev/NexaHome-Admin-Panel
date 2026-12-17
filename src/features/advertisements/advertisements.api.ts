@@ -71,16 +71,18 @@ export const advertisementsApi = {
     categoryId,
     targetRadiusMiles,
     link,
+    targetPlatform,
     addressDetails,
   }: CreateAdvertisementPayload): Promise<Advertisement> => {
     try {
       const formData = new FormData();
       formData.append("media", media);
-      formData.append("duration", duration);
-      formData.append("categoryId", categoryId);
-      formData.append("targetRadiusMiles", String(targetRadiusMiles));
-      formData.append("link", link.trim());
       formData.append("addressDetails", JSON.stringify(addressDetails));
+      formData.append("targetRadiusMiles", String(targetRadiusMiles));
+      formData.append("categoryId", categoryId);
+      formData.append("link", link.trim());
+      formData.append("targetPlatform", targetPlatform);
+      formData.append("duration", duration);
 
       const { data } = await API.post("/admin/advertisements", formData);
       const payload = data?.data ?? data;
@@ -119,6 +121,11 @@ export const ADVERTISEMENT_DURATION_OPTIONS = [
   { label: "Day", value: "day" },
   { label: "Week", value: "week" },
   { label: "Month", value: "month" },
+] as const;
+
+export const ADVERTISEMENT_PLATFORM_OPTIONS = [
+  { label: "Mobile", value: "mobile" },
+  { label: "Web", value: "web" },
 ] as const;
 
 export function getAdServiceProvider(ad: Advertisement): string {
