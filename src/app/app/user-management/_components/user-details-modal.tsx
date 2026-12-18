@@ -413,7 +413,7 @@ export function UserDetailsModal({
                 </div>
               )}
 
-              {userDetail?.documents && Object.keys(userDetail.documents).length > 0 && (
+              {/* {userDetail?.documents && Object.keys(userDetail.documents).length > 0 && (
                 (() => {
                   const validDocs = Object.entries(userDetail.documents).filter(
                     ([_, doc]: any) => doc && (doc.location || doc.front || doc.back)
@@ -451,7 +451,7 @@ export function UserDetailsModal({
                     </div>
                   );
                 })()
-              )}
+              )} */}
 
               {userDetail?.portfolioMedia && userDetail.portfolioMedia.length > 0 && (
                 <div className="mb-5 overflow-hidden rounded-xl border border-slate-200">

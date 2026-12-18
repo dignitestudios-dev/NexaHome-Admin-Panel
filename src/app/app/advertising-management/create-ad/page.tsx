@@ -9,9 +9,15 @@ import { useRouter } from "next/navigation";
 import CustomSelect from "@/components/global/custom-select";
 import GooglePlacesAutocomplete from "@/components/global/google-places-autocomplete";
 import { useCategories } from "@/features/categories/categories.hooks";
-import { ADVERTISEMENT_DURATION_OPTIONS } from "@/features/advertisements/advertisements.api";
+import {
+  ADVERTISEMENT_DURATION_OPTIONS,
+  ADVERTISEMENT_PLATFORM_OPTIONS,
+} from "@/features/advertisements/advertisements.api";
 import { useCreateAdvertisement } from "@/features/advertisements/advertisements.hooks";
-import type { AdvertisementDuration } from "@/features/advertisements/advertisements.types";
+import type {
+  AdvertisementDuration,
+  AdvertisementTargetPlatform,
+} from "@/features/advertisements/advertisements.types";
 import type { ParsedGooglePlace } from "@/lib/google-places";
 
 const MAX_AD_MEDIA_SIZE_BYTES = 10 * 1024 * 1024;
@@ -48,10 +54,7 @@ function validateAdMediaFile(file: File): string | null {
 
 function validateZipCode(zipCode: string): string | null {
   const trimmed = zipCode.trim();
-
-  if (!trimmed) {
-    return "Please enter a zip code.";
-  }
+  if (!trimmed) return null;
 
   if (trimmed.length > MAX_ZIP_CODE_LENGTH) {
     return `Zip code must be ${MAX_ZIP_CODE_LENGTH} characters or less.`;
@@ -85,6 +88,7 @@ const initialFormState = {
   link: "",
   categoryId: "",
   duration: "" as AdvertisementDuration | "",
+  targetPlatform: "mobile" as AdvertisementTargetPlatform | "",
   targetRadiusMiles: "",
   street: "",
   address: "",
@@ -121,6 +125,11 @@ export default function CreateAdPage() {
     }));
 
   const durationOptions = ADVERTISEMENT_DURATION_OPTIONS.map((option) => ({
+    label: option.label,
+    value: option.value,
+  }));
+
+  const platformOptions = ADVERTISEMENT_PLATFORM_OPTIONS.map((option) => ({
     label: option.label,
     value: option.value,
   }));
@@ -192,13 +201,16 @@ export default function CreateAdPage() {
     const mediaValidationError = validateAdMediaFile(mediaFile);
     if (mediaValidationError) return mediaValidationError;
     if (!formData.duration) return "Please select duration.";
+    if (!formData.targetPlatform) return "Please select target platform.";
     if (!formData.categoryId) return "Please select a category.";
     if (!formData.link.trim()) return "Please enter a redirect URL.";
 
     const radiusError = validateTargetRadiusMiles(formData.targetRadiusMiles);
     if (radiusError) return radiusError;
 
-    if (!formData.street.trim()) return "Please select a location from suggestions.";
+    const resolvedAddress =
+      formData.address.trim() || formData.street.trim() || locationSearch.trim();
+    if (!resolvedAddress) return "Please select or enter an address.";
     if (!formData.city.trim()) return "Please select a complete location.";
     if (!formData.state.trim()) return "Please select a complete location.";
     if (!formData.country.trim()) return "Please select a complete location.";
@@ -225,24 +237,30 @@ export default function CreateAdPage() {
       return;
     }
 
-    if (!mediaFile || !formData.duration) return;
+    if (!mediaFile || !formData.duration || !formData.targetPlatform) return;
+
+    const resolvedAddress =
+      formData.address.trim() || formData.street.trim() || locationSearch.trim();
 
     try {
       await createAdvertisement.mutateAsync({
         media: mediaFile,
         duration: formData.duration,
+        targetPlatform: formData.targetPlatform,
         categoryId: formData.categoryId,
         targetRadiusMiles: Number(formData.targetRadiusMiles),
         link: formData.link.trim(),
         addressDetails: {
-          street: formData.street.trim(),
-          address: formData.address.trim(),
+          address: resolvedAddress,
           state: formData.state.trim(),
           city: formData.city.trim(),
           country: formData.country.trim(),
-          zipCode: formData.zipCode.trim(),
           lat: Number(formData.lat),
           long: Number(formData.long),
+          ...(formData.street.trim() ? { street: formData.street.trim() } : {}),
+          ...(formData.zipCode.trim()
+            ? { zipCode: formData.zipCode.trim() }
+            : {}),
         },
       });
       router.push("/app/advertising-management");
@@ -310,6 +328,18 @@ export default function CreateAdPage() {
                   onChange={(val) => handleInputChange("duration", val)}
                   options={durationOptions}
                   placeholder="Select Duration"
+                />
+              </div>
+
+              <div className="flex flex-col gap-2 my-4">
+                <Label className="text-sm font-medium text-black">
+                  Target Platform
+                </Label>
+                <CustomSelect
+                  value={formData.targetPlatform}
+                  onChange={(val) => handleInputChange("targetPlatform", val)}
+                  options={platformOptions}
+                  placeholder="Select Target Platform"
                 />
               </div>
 

@@ -1,5 +1,6 @@
 export type AdvertisementTab = "daily" | "weekly" | "monthly" | "admin";
 export type AdvertisementDuration = "day" | "week" | "month";
+export type AdvertisementTargetPlatform = "mobile" | "web";
 export type AdvertisementStatusFilter = "all" | "active" | "inactive";
 
 export interface AddressDetails {
@@ -8,7 +9,7 @@ export interface AddressDetails {
   state: string;
   city: string;
   country: string;
-  zipCode: string;
+  zipCode?: string;
   lat: number;
   long: number;
 }
@@ -19,6 +20,7 @@ export interface CreateAdvertisementPayload {
   categoryId: string;
   targetRadiusMiles: number;
   link: string;
+  targetPlatform: AdvertisementTargetPlatform;
   addressDetails: AddressDetails;
 }
 
@@ -56,6 +58,7 @@ export interface Advertisement {
   serviceProvider: AdvertisementServiceProvider | string | null;
   adType: string;
   duration: string;
+  targetPlatform?: AdvertisementTargetPlatform | string;
   category: AdvertisementCategory;
   targetLocation: string;
   targetRadiusMiles: number;
