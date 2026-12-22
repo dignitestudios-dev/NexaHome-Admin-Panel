@@ -6,6 +6,7 @@ export const jobsActivityKeys = {
   all: ["jobs-activity"] as const,
   list: (params: GetJobsActivityParams) =>
     ["jobs-activity", "list", params] as const,
+  detail: (jobId: string) => ["jobs-activity", "detail", jobId] as const,
 };
 
 export function useJobsActivity(params: GetJobsActivityParams) {
@@ -14,5 +15,13 @@ export function useJobsActivity(params: GetJobsActivityParams) {
   return useQuery({
     queryKey: jobsActivityKeys.list({ page, limit, status }),
     queryFn: () => jobsActivityApi.getJobsActivity({ page, limit, status }),
+  });
+}
+
+export function useJobActivityDetail(jobId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: jobsActivityKeys.detail(jobId ?? ""),
+    queryFn: () => jobsActivityApi.getJobActivityDetail(jobId!),
+    enabled: enabled && Boolean(jobId),
   });
 }

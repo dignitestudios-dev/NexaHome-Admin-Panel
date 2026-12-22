@@ -24,6 +24,14 @@ export function useCategories(params: GetCategoriesParams = {}) {
   });
 }
 
+export function useAllCategories(enabled = true) {
+  return useQuery({
+    queryKey: ["categories", "all", "all"] as const,
+    queryFn: () => categoriesApi.getAllCategories("all"),
+    enabled,
+  });
+}
+
 export function useCategory(id: string, enabled = true) {
   return useQuery({
     queryKey: categoryKeys.detail(id),

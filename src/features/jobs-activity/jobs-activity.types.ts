@@ -28,6 +28,21 @@ export interface AppliedProvider {
   isSelected?: boolean;
 }
 
+export interface InvitedExpert {
+  _id: string;
+  expertId?: string;
+  userId?: string;
+  name?: string;
+  companyName?: string | null;
+  email?: string;
+  phone?: string;
+  profilePicture?: JobActivityProfilePicture | string | null;
+  averageRating?: number;
+  totalReviews?: number;
+  invitedAt?: string;
+  createdAt?: string;
+}
+
 export interface JobActivityPerson {
   _id?: string;
   name?: string;
@@ -47,6 +62,14 @@ export interface JobActivityItem {
   status: JobActivityStatus | string;
   datePosted: string;
   appliedProviders?: AppliedProvider[];
+}
+
+export interface JobActivityDetail extends JobActivityItem {
+  description?: string;
+  address?: string;
+  location?: string;
+  invitedExperts?: InvitedExpert[];
+  experts?: InvitedExpert[];
 }
 
 export interface JobsActivityPagination {

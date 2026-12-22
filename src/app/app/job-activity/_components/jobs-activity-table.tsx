@@ -32,6 +32,7 @@ import type {
 import { formatDate } from "@/lib/date";
 import { Eye } from "lucide-react";
 import AppliedProvidersModal from "./applied-providers-modal";
+import JobActivityDetailsModal from "./job-activity-details-modal";
 
 type JobsActivityTableProps = {
   status: JobActivityStatus;
@@ -80,8 +81,10 @@ export default function JobsActivityTable({
   page,
   onPageChange,
 }: JobsActivityTableProps) {
-  const [selectedJob, setSelectedJob] = useState<JobActivityItem | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedCompletedJob, setSelectedCompletedJob] =
+    useState<JobActivityItem | null>(null);
+  const [selectedPendingJob, setSelectedPendingJob] =
+    useState<JobActivityItem | null>(null);
 
   const { data, isLoading, isError, error } = useJobsActivity({
     page,
@@ -100,12 +103,16 @@ export default function JobsActivityTable({
     if (page < totalPages) onPageChange(page + 1);
   };
 
-  const handleViewAppliedProviders = (job: JobActivityItem) => {
-    setSelectedJob(job);
-    setIsModalOpen(true);
+  const handleViewJob = (job: JobActivityItem) => {
+    if (status === "completed") {
+      setSelectedCompletedJob(job);
+    } else {
+      setSelectedPendingJob(job);
+    }
   };
 
-  const totalCols = status === "completed" ? 7 : status === "pending" ? 5 : 6;
+  const showActions = status === "completed" || status === "pending";
+  const totalCols = status === "completed" ? 7 : 6;
 
   return (
     <div className="w-full">
@@ -132,12 +139,12 @@ export default function JobsActivityTable({
               </TableHead>
               <TableHead
                 className={`${
-                  status === "completed" ? "" : "rounded-r-3xl"
+                  showActions ? "" : "rounded-r-3xl"
                 } px-6 py-6 font-semibold text-[#1A1A1A]`}
               >
                 Date Posted
               </TableHead>
-              {status === "completed" && (
+              {showActions && (
                 <TableHead className="rounded-r-3xl px-6 py-6 font-semibold text-[#1A1A1A] text-center">
                   Actions
                 </TableHead>
@@ -197,14 +204,22 @@ export default function JobsActivityTable({
                     <TableCell className="px-6 py-6 text-[#1A1A1A]">
                       {formatDate(getJobDatePosted(job))}
                     </TableCell>
-                    {status === "completed" && (
+                    {showActions && (
                       <TableCell className="px-6 py-6 text-center">
                         <button
                           type="button"
-                          onClick={() => handleViewAppliedProviders(job)}
+                          onClick={() => handleViewJob(job)}
                           className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F0F5F6] text-[#005864] hover:bg-[#e2eced] transition cursor-pointer"
-                          title="View Applied Providers"
-                          aria-label="View Applied Providers"
+                          title={
+                            status === "completed"
+                              ? "View Applied Providers"
+                              : "View Job Details & Invited Experts"
+                          }
+                          aria-label={
+                            status === "completed"
+                              ? "View Applied Providers"
+                              : "View Job Details & Invited Experts"
+                          }
                         >
                           <Eye size={18} />
                         </button>
@@ -234,12 +249,15 @@ export default function JobsActivityTable({
       )}
 
       <AppliedProvidersModal
-        open={isModalOpen}
-        job={selectedJob}
-        onClose={() => {
-          setIsModalOpen(false);
-          setSelectedJob(null);
-        }}
+        open={!!selectedCompletedJob}
+        job={selectedCompletedJob}
+        onClose={() => setSelectedCompletedJob(null)}
+      />
+
+      <JobActivityDetailsModal
+        open={!!selectedPendingJob}
+        job={selectedPendingJob}
+        onClose={() => setSelectedPendingJob(null)}
       />
     </div>
   );

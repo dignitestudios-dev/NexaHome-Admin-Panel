@@ -53,11 +53,13 @@ export const UsersTable = ({
   search = "",
   status = "all",
   userType = "all",
+  categoryId = "",
   onSuccess,
 }: {
   search?: string;
   status?: UserStatusFilter;
   userType?: UserTypeFilter;
+  categoryId?: string;
   onSuccess?: (message: string) => void;
 }) => {
   const [page, setPage] = useState(1);
@@ -69,14 +71,15 @@ export const UsersTable = ({
 
   useEffect(() => {
     setPage(1);
-  }, [search, status, userType]);
+  }, [search, status, userType, categoryId]);
 
   const { data, isLoading, isError, error } = useUsers(
     page,
     USERS_PER_PAGE,
     search,
     status,
-    userType
+    userType,
+    userType === "service-provider" ? categoryId : undefined
   );
 
   const deleteUser = useDeleteUser();
