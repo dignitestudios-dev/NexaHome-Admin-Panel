@@ -144,6 +144,42 @@ export const categoriesApi = {
     }
   },
 
+  getAllCategories: async (
+    status: "all" | "active" | "inactive" = "all"
+  ): Promise<Category[]> => {
+    const firstPage = await categoriesApi.getCategories({
+      page: 1,
+      limit: 100,
+      status,
+    });
+
+    if (firstPage.totalPages <= 1) {
+      return firstPage.categories;
+    }
+
+    const remainingPages = await Promise.all(
+      Array.from({ length: firstPage.totalPages - 1 }, (_, idx) =>
+        categoriesApi.getCategories({
+          page: idx + 2,
+          limit: firstPage.limit || 100,
+          status,
+        })
+      )
+    );
+
+    const combined = [
+      ...firstPage.categories,
+      ...remainingPages.flatMap((res) => res.categories),
+    ];
+
+    const uniqueById = new Map<string, Category>();
+    combined.forEach((cat) => {
+      if (cat._id) uniqueById.set(cat._id, cat);
+    });
+
+    return sortCategoriesAlphabetically(Array.from(uniqueById.values()));
+  },
+
   getCategoryById: async (id: string): Promise<Category> => {
     try {
       const { data } = await API.get(`/admin/categories/${id}`);

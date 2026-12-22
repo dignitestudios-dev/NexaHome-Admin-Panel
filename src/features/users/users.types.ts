@@ -34,6 +34,7 @@ export interface GetUsersParams {
   search?: string;
   status?: UserStatusFilter;
   userType?: UserTypeFilter;
+  categoryId?: string;
 }
 
 export type UserStatusFilter = "all" | "active" | "inactive";

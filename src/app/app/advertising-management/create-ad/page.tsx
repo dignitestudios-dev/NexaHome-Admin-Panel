@@ -22,7 +22,7 @@ import type { ParsedGooglePlace } from "@/lib/google-places";
 
 const MAX_AD_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_AD_VIDEO_SIZE_BYTES = 40 * 1024 * 1024;
-const MAX_AD_VIDEO_DURATION_SECONDS = 30;
+const MAX_AD_VIDEO_DURATION_SECONDS = 5;
 const MAX_AD_MEDIA_WIDTH = 1200;
 const MAX_AD_MEDIA_HEIGHT = 800;
 const MAX_ZIP_CODE_LENGTH = 10;
@@ -90,41 +90,75 @@ async function validateAdMediaFile(file: File): Promise<string | null> {
     return new Promise((resolve) => {
       const video = document.createElement("video");
       video.preload = "metadata";
+      let settled = false;
+      let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
-      const cleanup = () => {
+      const finish = (result: string | null) => {
+        if (settled) return;
+        settled = true;
+        if (timeoutId) clearTimeout(timeoutId);
+        video.onloadedmetadata = null;
+        video.ondurationchange = null;
+        video.ontimeupdate = null;
+        video.onerror = null;
+        video.removeAttribute("src");
+        video.load();
         URL.revokeObjectURL(objectUrl);
+        resolve(result);
       };
 
-      video.onloadedmetadata = () => {
+      const checkVideoMetadata = () => {
         const { videoWidth, videoHeight, duration } = video;
-        cleanup();
+        if (!Number.isFinite(duration) || duration <= 0) return false;
 
-        if (
-          Number.isFinite(duration) &&
-          duration > MAX_AD_VIDEO_DURATION_SECONDS
-        ) {
-          resolve(
-            `Video duration must be ${MAX_AD_VIDEO_DURATION_SECONDS} seconds or less.`
+        if (duration > MAX_AD_VIDEO_DURATION_SECONDS) {
+          finish(
+            `Video duration must be ${MAX_AD_VIDEO_DURATION_SECONDS} seconds or less (got ${duration.toFixed(1)}s).`
           );
-          return;
+          return true;
         }
 
         if (
           videoWidth > MAX_AD_MEDIA_WIDTH ||
           videoHeight > MAX_AD_MEDIA_HEIGHT
         ) {
-          resolve(
+          finish(
             `Video resolution must be ${MAX_AD_MEDIA_WIDTH}x${MAX_AD_MEDIA_HEIGHT} or smaller (got ${videoWidth}x${videoHeight}).`
           );
-          return;
+          return true;
         }
 
-        resolve(null);
+        finish(null);
+        return true;
+      };
+
+      timeoutId = setTimeout(() => {
+        finish(
+          `Unable to verify video duration. Please upload a valid video of ${MAX_AD_VIDEO_DURATION_SECONDS} seconds or less.`
+        );
+      }, 5000);
+
+      video.onloadedmetadata = () => {
+        if (checkVideoMetadata()) return;
+
+        // Some WebM/MP4 containers report Infinity duration until sought
+        video.ondurationchange = () => {
+          checkVideoMetadata();
+        };
+        video.ontimeupdate = () => {
+          checkVideoMetadata();
+        };
+        try {
+          video.currentTime = 1e101;
+        } catch {
+          finish(
+            `Unable to verify video duration. Please upload a valid video of ${MAX_AD_VIDEO_DURATION_SECONDS} seconds or less.`
+          );
+        }
       };
 
       video.onerror = () => {
-        cleanup();
-        resolve("Unable to read video metadata. Please upload a valid video.");
+        finish("Unable to read video metadata. Please upload a valid video.");
       };
 
       video.src = objectUrl;
@@ -358,6 +392,13 @@ export default function CreateAdPage() {
 
     if (!mediaFile || !formData.duration || !formData.targetPlatform) return;
 
+    const mediaMetadataError = await validateAdMediaFile(mediaFile);
+    if (mediaMetadataError) {
+      setMediaError(mediaMetadataError);
+      setSubmitError(mediaMetadataError);
+      return;
+    }
+
     const resolvedAddress =
       formData.address.trim() || formData.street.trim() || locationSearch.trim();
 
@@ -573,7 +614,7 @@ export default function CreateAdPage() {
               <h3 className="text-[22px] font-semibold text-black">Ad Media</h3>
               <p className="text-sm text-[#565656]">
                 PNG, JPEG, WEBP images or MP4, WEBM, MOV videos. Max resolution
-                1200×800, max video size 40MB, max video duration 30 seconds.
+                1200×800, max video size 40MB, max video duration 5 seconds.
               </p>
 
               {mediaError ? (

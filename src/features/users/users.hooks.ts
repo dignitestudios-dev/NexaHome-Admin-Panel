@@ -13,8 +13,9 @@ export const userKeys = {
     limit: number,
     search: string,
     status: UserStatusFilter,
-    userType: UserTypeFilter
-  ) => ["users", "list", page, limit, search, status, userType] as const,
+    userType: UserTypeFilter,
+    categoryId: string
+  ) => ["users", "list", page, limit, search, status, userType, categoryId] as const,
 };
 
 export function useUsers(
@@ -22,12 +23,21 @@ export function useUsers(
   limit = 10,
   search?: string,
   status: UserStatusFilter = "all",
-  userType: UserTypeFilter = "all"
+  userType: UserTypeFilter = "all",
+  categoryId?: string
 ) {
   const normalizedSearch = search?.trim() ?? "";
+  const normalizedCategoryId = categoryId?.trim() ?? "";
 
   return useQuery({
-    queryKey: userKeys.list(page, limit, normalizedSearch, status, userType),
+    queryKey: userKeys.list(
+      page,
+      limit,
+      normalizedSearch,
+      status,
+      userType,
+      normalizedCategoryId
+    ),
     queryFn: () =>
       usersApi.getUsers({
         page,
@@ -35,6 +45,7 @@ export function useUsers(
         search: normalizedSearch || undefined,
         status,
         userType,
+        categoryId: normalizedCategoryId || undefined,
       }),
   });
 }

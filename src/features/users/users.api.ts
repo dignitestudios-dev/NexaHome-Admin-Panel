@@ -18,6 +18,7 @@ export const usersApi = {
     search,
     status = "all",
     userType = "all",
+    categoryId,
   }: GetUsersParams = {}): Promise<UsersListResult> => {
     try {
       const params: Record<string, string | number> = { page, limit };
@@ -26,6 +27,9 @@ export const usersApi = {
       if (userType && userType !== "all") {
         // Backend filters by role (User / Service Provider / Partner)
         params.role = userType;
+      }
+      if (categoryId?.trim()) {
+        params.categoryId = categoryId.trim();
       }
 
       const { data } = await API.get<UsersListResponse>("/admin/users", {

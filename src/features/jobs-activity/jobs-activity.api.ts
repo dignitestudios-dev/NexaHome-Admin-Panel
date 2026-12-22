@@ -2,6 +2,7 @@ import { API } from "@/lib/axios";
 import { getApiErrorMessage } from "@/lib/api/error";
 import type {
   GetJobsActivityParams,
+  JobActivityDetail,
   JobActivityItem,
   JobActivityPerson,
   JobsActivityListResponse,
@@ -39,6 +40,26 @@ export const jobsActivityApi = {
         total,
         totalPages,
       };
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error));
+    }
+  },
+
+  getJobActivityDetail: async (jobId: string): Promise<JobActivityDetail> => {
+    try {
+      const { data } = await API.get(`/admin/jobs/activity/${jobId}`);
+      const payload = data?.data ?? data;
+      if (payload?.job) {
+        return {
+          ...payload.job,
+          invitedExperts:
+            payload.invitedExperts ??
+            payload.experts ??
+            payload.job.invitedExperts ??
+            payload.job.experts,
+        } as JobActivityDetail;
+      }
+      return payload as JobActivityDetail;
     } catch (error) {
       throw new Error(getApiErrorMessage(error));
     }

@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import SearchInput from "@/components/global/search-input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useAllCategories } from "@/features/categories/categories.hooks";
 import { UsersTable } from "./_components/users-table";
 import { UserStatusFilter } from "./_components/user-status-filter";
 import type { UserStatusFilter as StatusFilter } from "@/features/users/users.types";
@@ -20,7 +28,19 @@ export default function UserManagementPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [userType, setUserType] = useState<TypeFilter>("user");
+  const [categoryId, setCategoryId] = useState<string>("all");
   const [successMessage, setSuccessMessage] = useState("");
+
+  const { data: allCategories = [], isLoading: categoriesLoading } =
+    useAllCategories(userType === "service-provider");
+
+  const categoryOptions = useMemo(
+    () =>
+      [...allCategories].sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+      ),
+    [allCategories]
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -48,11 +68,34 @@ export default function UserManagementPage() {
           {successMessage}
         </div>
       ) : null}
-      <div className="flex justify-between items-center my-4">
+      <div className="flex flex-wrap justify-between items-center gap-3 my-4">
         <h1 className="heading text-[#1C1C1C] tracking-tight">
           User Management
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {userType === "service-provider" && (
+            <Select
+              value={categoryId}
+              onValueChange={setCategoryId}
+              disabled={categoriesLoading}
+            >
+              <SelectTrigger className="h-[40px] min-w-[200px] rounded-xl border-none bg-white px-3 text-sm font-medium text-[#1A1A1A] shadow-xs">
+                <SelectValue
+                  placeholder={
+                    categoriesLoading ? "Loading categories..." : "All Categories"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categoryOptions.map((cat) => (
+                  <SelectItem key={cat._id} value={cat._id}>
+                    {cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <SearchInput
             value={search}
             onChange={setSearch}
@@ -71,7 +114,12 @@ export default function UserManagementPage() {
         {USER_TYPE_TABS.map((tab) => (
           <button
             key={tab.value}
-            onClick={() => setUserType(tab.value)}
+            onClick={() => {
+              setUserType(tab.value);
+              if (tab.value !== "service-provider") {
+                setCategoryId("all");
+              }
+            }}
             className={`pb-3 px-1 text-sm font-medium transition-colors border-b-2 ${
               userType === tab.value
                 ? "border-[#005864] text-[#005864]"
@@ -88,6 +136,7 @@ export default function UserManagementPage() {
           search={debouncedSearch}
           status={status}
           userType={userType}
+          categoryId={categoryId === "all" ? undefined : categoryId}
           onSuccess={setSuccessMessage}
         />
       </div>
