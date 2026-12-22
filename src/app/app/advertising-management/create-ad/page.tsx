@@ -20,36 +20,148 @@ import type {
 } from "@/features/advertisements/advertisements.types";
 import type { ParsedGooglePlace } from "@/lib/google-places";
 
-const MAX_AD_MEDIA_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_AD_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_AD_VIDEO_SIZE_BYTES = 40 * 1024 * 1024;
+const MAX_AD_VIDEO_DURATION_SECONDS = 30;
+const MAX_AD_MEDIA_WIDTH = 1200;
+const MAX_AD_MEDIA_HEIGHT = 800;
 const MAX_ZIP_CODE_LENGTH = 10;
 const MAX_TARGET_RADIUS_MILES = 600;
-const ALLOWED_AD_MEDIA_TYPES = new Set([
+const ALLOWED_AD_IMAGE_TYPES = new Set([
   "image/png",
   "image/jpeg",
   "image/webp",
 ]);
-const ALLOWED_AD_MEDIA_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp"]);
+const ALLOWED_AD_IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp"]);
+const ALLOWED_AD_VIDEO_TYPES = new Set([
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+]);
+const ALLOWED_AD_VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov"]);
 
-function validateAdMediaFile(file: File): string | null {
+function isVideoMedia(file: File): boolean {
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return (
+    ALLOWED_AD_VIDEO_TYPES.has(file.type) ||
+    ALLOWED_AD_VIDEO_EXTENSIONS.has(extension)
+  );
+}
+
+function isImageMedia(file: File): boolean {
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return (
+    ALLOWED_AD_IMAGE_TYPES.has(file.type) ||
+    ALLOWED_AD_IMAGE_EXTENSIONS.has(extension)
+  );
+}
+
+function validateAdMediaSync(file: File): string | null {
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
 
   if (file.type === "image/gif" || extension === "gif") {
-    return "GIF files are not allowed. Please upload a PNG, JPEG, or WEBP image.";
+    return "GIF files are not allowed. Please upload a PNG, JPEG, WEBP image or MP4, WEBM, MOV video.";
   }
 
-  const hasAllowedType =
-    ALLOWED_AD_MEDIA_TYPES.has(file.type) ||
-    ALLOWED_AD_MEDIA_EXTENSIONS.has(extension);
-
-  if (!hasAllowedType) {
-    return "Only PNG, JPEG, or WEBP images are allowed.";
+  if (isVideoMedia(file)) {
+    if (file.size > MAX_AD_VIDEO_SIZE_BYTES) {
+      return "Video size must be 40MB or less.";
+    }
+    return null;
   }
 
-  if (file.size > MAX_AD_MEDIA_SIZE_BYTES) {
-    return "Image size must be 10MB or less.";
+  if (isImageMedia(file)) {
+    if (file.size > MAX_AD_IMAGE_SIZE_BYTES) {
+      return "Image size must be 10MB or less.";
+    }
+    return null;
   }
 
-  return null;
+  return "Only PNG, JPEG, WEBP images or MP4, WEBM, MOV videos are allowed.";
+}
+
+async function validateAdMediaFile(file: File): Promise<string | null> {
+  const syncError = validateAdMediaSync(file);
+  if (syncError) return syncError;
+
+  const objectUrl = URL.createObjectURL(file);
+
+  if (isVideoMedia(file)) {
+    return new Promise((resolve) => {
+      const video = document.createElement("video");
+      video.preload = "metadata";
+
+      const cleanup = () => {
+        URL.revokeObjectURL(objectUrl);
+      };
+
+      video.onloadedmetadata = () => {
+        const { videoWidth, videoHeight, duration } = video;
+        cleanup();
+
+        if (
+          Number.isFinite(duration) &&
+          duration > MAX_AD_VIDEO_DURATION_SECONDS
+        ) {
+          resolve(
+            `Video duration must be ${MAX_AD_VIDEO_DURATION_SECONDS} seconds or less.`
+          );
+          return;
+        }
+
+        if (
+          videoWidth > MAX_AD_MEDIA_WIDTH ||
+          videoHeight > MAX_AD_MEDIA_HEIGHT
+        ) {
+          resolve(
+            `Video resolution must be ${MAX_AD_MEDIA_WIDTH}x${MAX_AD_MEDIA_HEIGHT} or smaller (got ${videoWidth}x${videoHeight}).`
+          );
+          return;
+        }
+
+        resolve(null);
+      };
+
+      video.onerror = () => {
+        cleanup();
+        resolve("Unable to read video metadata. Please upload a valid video.");
+      };
+
+      video.src = objectUrl;
+    });
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+
+    const cleanup = () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+
+    img.onload = () => {
+      const { naturalWidth, naturalHeight } = img;
+      cleanup();
+
+      if (
+        naturalWidth > MAX_AD_MEDIA_WIDTH ||
+        naturalHeight > MAX_AD_MEDIA_HEIGHT
+      ) {
+        resolve(
+          `Image resolution must be ${MAX_AD_MEDIA_WIDTH}x${MAX_AD_MEDIA_HEIGHT} or smaller (got ${naturalWidth}x${naturalHeight}).`
+        );
+        return;
+      }
+
+      resolve(null);
+    };
+
+    img.onerror = () => {
+      cleanup();
+      resolve("Unable to read image. Please upload a valid image.");
+    };
+
+    img.src = objectUrl;
+  });
 }
 
 function validateZipCode(zipCode: string): string | null {
@@ -112,6 +224,8 @@ export default function CreateAdPage() {
   const [locationSearch, setLocationSearch] = useState("");
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState("");
+  const [mediaKind, setMediaKind] = useState<"image" | "video" | null>(null);
+  const [isValidatingMedia, setIsValidatingMedia] = useState(false);
   const [mediaError, setMediaError] = useState("");
   const [submitError, setSubmitError] = useState("");
 
@@ -166,25 +280,29 @@ export default function CreateAdPage() {
     }));
   }, []);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-
-    const validationError = validateAdMediaFile(file);
-    if (validationError) {
-      setMediaError(validationError);
-      e.target.value = "";
-      return;
-    }
 
     setSubmitError("");
     setMediaError("");
+    setIsValidatingMedia(true);
+
+    const validationError = await validateAdMediaFile(file);
+    setIsValidatingMedia(false);
+
+    if (validationError) {
+      setMediaError(validationError);
+      return;
+    }
+
     if (mediaPreview.startsWith("blob:")) {
       URL.revokeObjectURL(mediaPreview);
     }
     setMediaFile(file);
+    setMediaKind(isVideoMedia(file) ? "video" : "image");
     setMediaPreview(URL.createObjectURL(file));
-    e.target.value = "";
   };
 
   const removeMedia = () => {
@@ -192,13 +310,14 @@ export default function CreateAdPage() {
       URL.revokeObjectURL(mediaPreview);
     }
     setMediaFile(null);
+    setMediaKind(null);
     setMediaPreview("");
     setMediaError("");
   };
 
   const validateForm = (): string | null => {
-    if (!mediaFile) return "Please upload an ad image.";
-    const mediaValidationError = validateAdMediaFile(mediaFile);
+    if (!mediaFile) return "Please upload an ad image or video.";
+    const mediaValidationError = validateAdMediaSync(mediaFile);
     if (mediaValidationError) return mediaValidationError;
     if (!formData.duration) return "Please select duration.";
     if (!formData.targetPlatform) return "Please select target platform.";
@@ -453,7 +572,8 @@ export default function CreateAdPage() {
             >
               <h3 className="text-[22px] font-semibold text-black">Ad Media</h3>
               <p className="text-sm text-[#565656]">
-                PNG, JPEG, or WEBP only. Maximum size: 10MB. GIF is not allowed.
+                PNG, JPEG, WEBP images or MP4, WEBM, MOV videos. Max resolution
+                1200×800, max video size 40MB, max video duration 30 seconds.
               </p>
 
               {mediaError ? (
@@ -463,51 +583,87 @@ export default function CreateAdPage() {
               ) : null}
               {mediaPreview ? (
                 <div className="relative grid h-[280px] w-full place-items-center overflow-hidden rounded-[7px] border-2 border-solid border-[#D9D9D9] bg-[#FBFBFB]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={mediaPreview}
-                    alt="Ad preview"
-                    className="max-h-full max-w-full object-contain object-center"
-                  />
-                  <label className="absolute inset-0 cursor-pointer">
-                    <input
-                      type="file"
-                      accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
-                      onChange={handleImageUpload}
-                      disabled={isSubmitting}
-                      className="hidden"
+                  {mediaKind === "video" ? (
+                    <video
+                      src={mediaPreview}
+                      controls
+                      className="max-h-full max-w-full object-contain"
                     />
-                  </label>
+                  ) : (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={mediaPreview}
+                        alt="Ad preview"
+                        className="max-h-full max-w-full object-contain object-center"
+                      />
+                      <label className="absolute inset-0 cursor-pointer">
+                        <input
+                          type="file"
+                          accept=".png,.jpg,.jpeg,.webp,.mp4,.webm,.mov,image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime"
+                          onChange={handleMediaUpload}
+                          disabled={isSubmitting || isValidatingMedia}
+                          className="hidden"
+                        />
+                      </label>
+                    </>
+                  )}
                 </div>
               ) : (
                 <label className="flex min-h-[200px] flex-1 cursor-pointer flex-col items-center justify-center rounded-[7px] border-2 border-dashed border-[#D9D9D9] bg-[#FBFBFB] transition hover:bg-gray-50">
                   <input
                     type="file"
-                    accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
-                    onChange={handleImageUpload}
-                    disabled={isSubmitting}
+                    accept=".png,.jpg,.jpeg,.webp,.mp4,.webm,.mov,image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime"
+                    onChange={handleMediaUpload}
+                    disabled={isSubmitting || isValidatingMedia}
                     className="hidden"
                   />
                   <div className="flex flex-col items-center gap-2 py-8">
-                    <Upload size={30.84} className="text-[#959393]" />
-                    <span className="text-center text-base font-medium text-black">
-                      Click to Upload Or Drag & Drop
-                    </span>
+                    {isValidatingMedia ? (
+                      <>
+                        <Loader2 size={30.84} className="animate-spin text-[#005864]" />
+                        <span className="text-center text-base font-medium text-black">
+                          Validating media...
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload size={30.84} className="text-[#959393]" />
+                        <span className="text-center text-base font-medium text-black">
+                          Click to Upload Or Drag & Drop
+                        </span>
+                      </>
+                    )}
                   </div>
                 </label>
               )}
 
               {mediaPreview ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={removeMedia}
-                  disabled={isSubmitting}
-                  className="h-[40px] rounded-[12px]"
-                >
-                  <X className="mr-2 h-4 w-4" />
-                  Remove Image
-                </Button>
+                <div className="flex gap-2">
+                  <label className="flex-1">
+                    <input
+                      type="file"
+                      accept=".png,.jpg,.jpeg,.webp,.mp4,.webm,.mov,image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime"
+                      onChange={handleMediaUpload}
+                      disabled={isSubmitting || isValidatingMedia}
+                      className="hidden"
+                    />
+                    <span className="inline-flex h-[40px] w-full cursor-pointer items-center justify-center rounded-[12px] border border-input bg-background px-4 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground">
+                      <Upload className="mr-2 h-4 w-4" />
+                      Replace Media
+                    </span>
+                  </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={removeMedia}
+                    disabled={isSubmitting || isValidatingMedia}
+                    className="h-[40px] flex-1 rounded-[12px]"
+                  >
+                    <X className="mr-2 h-4 w-4" />
+                    Remove Media
+                  </Button>
+                </div>
               ) : null}
 
               <div className="flex gap-3 pt-4">
@@ -523,7 +679,7 @@ export default function CreateAdPage() {
                 <Button
                   type="submit"
                   variant="default"
-                  disabled={isSubmitting || categoriesLoading}
+                  disabled={isSubmitting || isValidatingMedia || categoriesLoading}
                   className="flex-1 h-[48px] rounded-[12px]"
                 >
                   {isSubmitting ? (
