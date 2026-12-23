@@ -48,12 +48,19 @@ export interface UsersPagination {
   totalPages?: number;
 }
 
+export interface UsersStats {
+  serviceProvider: number;
+  partner: number;
+  user: number;
+}
+
 export interface UsersListResult {
   users: User[];
   page: number;
   limit: number;
   total: number;
   totalPages: number;
+  stats?: UsersStats;
 }
 
 export interface UsersListResponse {
@@ -61,7 +68,9 @@ export interface UsersListResponse {
   message?: string;
   data?: {
     users?: User[];
+    stats?: UsersStats;
   };
+  stats?: UsersStats;
   pagination?: UsersPagination;
   users?: User[];
   page?: number;

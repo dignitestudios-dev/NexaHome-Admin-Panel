@@ -18,6 +18,7 @@ import {
 } from "@/features/users/users.hooks";
 import type {
   User,
+  UsersStats,
   UserStatusFilter,
   UserTypeFilter,
 } from "@/features/users/users.types";
@@ -55,12 +56,16 @@ export const UsersTable = ({
   userType = "all",
   categoryId = "",
   onSuccess,
+  onStatsChange,
+  onLoadingChange,
 }: {
   search?: string;
   status?: UserStatusFilter;
   userType?: UserTypeFilter;
   categoryId?: string;
   onSuccess?: (message: string) => void;
+  onStatsChange?: (stats: UsersStats) => void;
+  onLoadingChange?: (loading: boolean) => void;
 }) => {
   const [page, setPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -81,6 +86,16 @@ export const UsersTable = ({
     userType,
     userType === "service-provider" ? categoryId : undefined
   );
+
+  useEffect(() => {
+    if (data?.stats) {
+      onStatsChange?.(data.stats);
+    }
+  }, [data?.stats, onStatsChange]);
+
+  useEffect(() => {
+    onLoadingChange?.(isLoading);
+  }, [isLoading, onLoadingChange]);
 
   const deleteUser = useDeleteUser();
   const addProviderCredits = useAddProviderCredits();

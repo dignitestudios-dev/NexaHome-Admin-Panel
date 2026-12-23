@@ -13,8 +13,12 @@ import {
 import { useAllCategories } from "@/features/categories/categories.hooks";
 import { UsersTable } from "./_components/users-table";
 import { UserStatusFilter } from "./_components/user-status-filter";
-import type { UserStatusFilter as StatusFilter } from "@/features/users/users.types";
-import type { UserTypeFilter as TypeFilter } from "@/features/users/users.types";
+import { UserStatsCards } from "./_components/user-stats-cards";
+import type {
+  UsersStats,
+  UserStatusFilter as StatusFilter,
+  UserTypeFilter as TypeFilter,
+} from "@/features/users/users.types";
 
 const USER_TYPE_TABS: { label: string; value: TypeFilter }[] = [
   // { label: "All Users", value: "all" },
@@ -30,6 +34,15 @@ export default function UserManagementPage() {
   const [userType, setUserType] = useState<TypeFilter>("user");
   const [categoryId, setCategoryId] = useState<string>("all");
   const [successMessage, setSuccessMessage] = useState("");
+  const [stats, setStats] = useState<UsersStats | undefined>(undefined);
+  const [isTableLoading, setIsTableLoading] = useState(true);
+
+  const handleSelectUserType = (nextType: TypeFilter) => {
+    setUserType(nextType);
+    if (nextType !== "service-provider") {
+      setCategoryId("all");
+    }
+  };
 
   const { data: allCategories = [], isLoading: categoriesLoading } =
     useAllCategories(userType === "service-provider");
@@ -110,16 +123,18 @@ export default function UserManagementPage() {
         </div>
       </div>
 
+      <UserStatsCards
+        stats={stats}
+        isLoading={isTableLoading && !stats}
+        activeType={userType}
+        onSelectType={handleSelectUserType}
+      />
+
       <div className="flex gap-4 border-b border-gray-200 mb-6">
         {USER_TYPE_TABS.map((tab) => (
           <button
             key={tab.value}
-            onClick={() => {
-              setUserType(tab.value);
-              if (tab.value !== "service-provider") {
-                setCategoryId("all");
-              }
-            }}
+            onClick={() => handleSelectUserType(tab.value)}
             className={`pb-3 px-1 text-sm font-medium transition-colors border-b-2 ${
               userType === tab.value
                 ? "border-[#005864] text-[#005864]"
@@ -138,6 +153,8 @@ export default function UserManagementPage() {
           userType={userType}
           categoryId={categoryId === "all" ? undefined : categoryId}
           onSuccess={setSuccessMessage}
+          onStatsChange={setStats}
+          onLoadingChange={setIsTableLoading}
         />
       </div>
     </div>
