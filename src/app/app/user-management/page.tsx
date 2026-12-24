@@ -17,7 +17,9 @@ import type {
   UserProfileCompletedFilter,
   UserStatusFilter as StatusFilter,
   UserTypeFilter as TypeFilter,
+  UsersStats,
 } from "@/features/users/users.types";
+import { UserStatsCards } from "./_components/user-stats-cards";
 
 const USER_TYPE_TABS: { label: string; value: TypeFilter }[] = [
   // { label: "All Users", value: "all" },
