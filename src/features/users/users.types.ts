@@ -35,9 +35,12 @@ export interface GetUsersParams {
   status?: UserStatusFilter;
   userType?: UserTypeFilter;
   categoryId?: string;
+  isProfileCompleted?: UserProfileCompletedFilter;
 }
 
 export type UserStatusFilter = "all" | "active" | "inactive";
+
+export type UserProfileCompletedFilter = "all" | "true" | "false";
 
 export type UserTypeFilter = "all" | "user" | "service-provider" | "partner";
 
