@@ -19,6 +19,7 @@ import {
 import type {
   User,
   UserProfileCompletedFilter,
+  UsersStats,
   UserStatusFilter,
   UserTypeFilter,
 } from "@/features/users/users.types";
