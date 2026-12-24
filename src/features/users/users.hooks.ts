@@ -4,7 +4,13 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { usersApi } from "./users.api";
-import type { User, UsersListResult, UserStatusFilter, UserTypeFilter } from "./users.types";
+import type {
+  User,
+  UsersListResult,
+  UserProfileCompletedFilter,
+  UserStatusFilter,
+  UserTypeFilter,
+} from "./users.types";
 
 export const userKeys = {
   all: ["users"] as const,
@@ -14,8 +20,20 @@ export const userKeys = {
     search: string,
     status: UserStatusFilter,
     userType: UserTypeFilter,
-    categoryId: string
-  ) => ["users", "list", page, limit, search, status, userType, categoryId] as const,
+    categoryId: string,
+    isProfileCompleted: UserProfileCompletedFilter
+  ) =>
+    [
+      "users",
+      "list",
+      page,
+      limit,
+      search,
+      status,
+      userType,
+      categoryId,
+      isProfileCompleted,
+    ] as const,
 };
 
 export function useUsers(
@@ -24,7 +42,8 @@ export function useUsers(
   search?: string,
   status: UserStatusFilter = "all",
   userType: UserTypeFilter = "all",
-  categoryId?: string
+  categoryId?: string,
+  isProfileCompleted: UserProfileCompletedFilter = "all"
 ) {
   const normalizedSearch = search?.trim() ?? "";
   const normalizedCategoryId = categoryId?.trim() ?? "";
@@ -36,7 +55,8 @@ export function useUsers(
       normalizedSearch,
       status,
       userType,
-      normalizedCategoryId
+      normalizedCategoryId,
+      isProfileCompleted
     ),
     queryFn: () =>
       usersApi.getUsers({
@@ -46,6 +66,7 @@ export function useUsers(
         status,
         userType,
         categoryId: normalizedCategoryId || undefined,
+        isProfileCompleted,
       }),
   });
 }

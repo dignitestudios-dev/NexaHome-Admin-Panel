@@ -19,9 +19,10 @@ export const usersApi = {
     status = "all",
     userType = "all",
     categoryId,
+    isProfileCompleted = "all",
   }: GetUsersParams = {}): Promise<UsersListResult> => {
     try {
-      const params: Record<string, string | number> = { page, limit };
+      const params: Record<string, string | number | boolean> = { page, limit };
       if (search?.trim()) params.search = search.trim();
       if (status && status !== "all") params.status = status;
       if (userType && userType !== "all") {
@@ -30,6 +31,9 @@ export const usersApi = {
       }
       if (categoryId?.trim()) {
         params.categoryId = categoryId.trim();
+      }
+      if (isProfileCompleted === "true" || isProfileCompleted === "false") {
+        params.isProfileCompleted = isProfileCompleted === "true";
       }
 
       const { data } = await API.get<UsersListResponse>("/admin/users", {

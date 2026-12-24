@@ -18,6 +18,7 @@ import {
 } from "@/features/users/users.hooks";
 import type {
   User,
+  UserProfileCompletedFilter,
   UserStatusFilter,
   UserTypeFilter,
 } from "@/features/users/users.types";
@@ -54,12 +55,14 @@ export const UsersTable = ({
   status = "all",
   userType = "all",
   categoryId = "",
+  isProfileCompleted = "all",
   onSuccess,
 }: {
   search?: string;
   status?: UserStatusFilter;
   userType?: UserTypeFilter;
   categoryId?: string;
+  isProfileCompleted?: UserProfileCompletedFilter;
   onSuccess?: (message: string) => void;
 }) => {
   const [page, setPage] = useState(1);
@@ -71,7 +74,7 @@ export const UsersTable = ({
 
   useEffect(() => {
     setPage(1);
-  }, [search, status, userType, categoryId]);
+  }, [search, status, userType, categoryId, isProfileCompleted]);
 
   const { data, isLoading, isError, error } = useUsers(
     page,
@@ -79,7 +82,8 @@ export const UsersTable = ({
     search,
     status,
     userType,
-    userType === "service-provider" ? categoryId : undefined
+    userType === "service-provider" ? categoryId : undefined,
+    isProfileCompleted
   );
 
   const deleteUser = useDeleteUser();

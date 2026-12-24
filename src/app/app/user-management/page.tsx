@@ -13,8 +13,11 @@ import {
 import { useAllCategories } from "@/features/categories/categories.hooks";
 import { UsersTable } from "./_components/users-table";
 import { UserStatusFilter } from "./_components/user-status-filter";
-import type { UserStatusFilter as StatusFilter } from "@/features/users/users.types";
-import type { UserTypeFilter as TypeFilter } from "@/features/users/users.types";
+import type {
+  UserProfileCompletedFilter,
+  UserStatusFilter as StatusFilter,
+  UserTypeFilter as TypeFilter,
+} from "@/features/users/users.types";
 
 const USER_TYPE_TABS: { label: string; value: TypeFilter }[] = [
   // { label: "All Users", value: "all" },
@@ -27,6 +30,8 @@ export default function UserManagementPage() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [isProfileCompleted, setIsProfileCompleted] =
+    useState<UserProfileCompletedFilter>("all");
   const [userType, setUserType] = useState<TypeFilter>("user");
   const [categoryId, setCategoryId] = useState<string>("all");
   const [successMessage, setSuccessMessage] = useState("");
@@ -103,8 +108,10 @@ export default function UserManagementPage() {
           />
           <UserStatusFilter
             status={status}
-            onApply={({ status: nextStatus }) => {
+            isProfileCompleted={isProfileCompleted}
+            onApply={({ status: nextStatus, isProfileCompleted: nextProfile }) => {
               setStatus(nextStatus);
+              setIsProfileCompleted(nextProfile);
             }}
           />
         </div>
@@ -137,6 +144,7 @@ export default function UserManagementPage() {
           status={status}
           userType={userType}
           categoryId={categoryId === "all" ? undefined : categoryId}
+          isProfileCompleted={isProfileCompleted}
           onSuccess={setSuccessMessage}
         />
       </div>
