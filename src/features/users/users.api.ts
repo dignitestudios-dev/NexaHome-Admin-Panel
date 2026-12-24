@@ -41,6 +41,7 @@ export const usersApi = {
       });
 
       const users = data?.data?.users ?? data?.users ?? [];
+      const stats = data?.data?.stats ?? data?.stats;
       const pagination = data?.pagination;
 
       const total = pagination?.totalItems ?? users.length;
@@ -54,6 +55,7 @@ export const usersApi = {
         limit: pagination?.itemsPerPage ?? limit,
         total,
         totalPages,
+        stats,
       };
     } catch (error) {
       throw new Error(getApiErrorMessage(error));

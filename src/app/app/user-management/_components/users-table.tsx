@@ -57,6 +57,8 @@ export const UsersTable = ({
   categoryId = "",
   isProfileCompleted = "all",
   onSuccess,
+  onStatsChange,
+  onLoadingChange,
 }: {
   search?: string;
   status?: UserStatusFilter;
@@ -64,6 +66,8 @@ export const UsersTable = ({
   categoryId?: string;
   isProfileCompleted?: UserProfileCompletedFilter;
   onSuccess?: (message: string) => void;
+  onStatsChange?: (stats: UsersStats) => void;
+  onLoadingChange?: (loading: boolean) => void;
 }) => {
   const [page, setPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -85,6 +89,16 @@ export const UsersTable = ({
     userType === "service-provider" ? categoryId : undefined,
     isProfileCompleted
   );
+
+  useEffect(() => {
+    if (data?.stats) {
+      onStatsChange?.(data.stats);
+    }
+  }, [data?.stats, onStatsChange]);
+
+  useEffect(() => {
+    onLoadingChange?.(isLoading);
+  }, [isLoading, onLoadingChange]);
 
   const deleteUser = useDeleteUser();
   const addProviderCredits = useAddProviderCredits();
